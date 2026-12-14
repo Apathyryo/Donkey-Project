@@ -31,6 +31,13 @@ all: game$(EXE) $(DLL)
 game$(EXE): $(SRC) $(HDR)
 	$(CC) $(CFLAGS) -o $@ $(SRC) $(SDL_FLAGS)
 
+# 32-битная сборка для Linux (процессор i386): нужны gcc-multilib
+# и SDL3, собранная под i386 (по умолчанию установлена в /usr/local/i386)
+SDL32 = /usr/local/i386
+
+game32: $(SRC) $(HDR)
+	$(CC) $(CFLAGS) -m32 -o $@ $(SRC) -I$(SDL32)/include -L$(SDL32)/lib -Wl,-rpath,$(SDL32)/lib -lSDL3
+
 # на Windows рядом с игрой нужна библиотека SDL3.dll
 SDL3.dll:
 	copy "$(subst /,\,$(SDL))\bin\SDL3.dll" .
