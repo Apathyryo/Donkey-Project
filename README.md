@@ -143,22 +143,79 @@
 разрядности: 64-битный x86-64 и 32-битные i386 и WebAssembly.
 Весь код одинаковый для всех платформ: различия ОС берёт на себя SDL3.
 
+## Что нужно установить
+
+Проект проверялся с такими версиями: SDL3 3.4.22, MinGW-w64 GCC 16.1
+(Windows 11), GCC 13.3 (Ubuntu 24.04), Emscripten 6.0.13.
+
+### Windows
+
+1. Компилятор MinGW-w64 с `gcc` и `mingw32-make`, например сборка с
+   [winlibs.com](https://winlibs.com/) (папку `mingw64\bin` добавить в `PATH`).
+2. SDL3 для MinGW: скачать
+   [SDL3-devel-3.4.22-mingw.zip](https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-devel-3.4.22-mingw.zip)
+   и распаковать в любую папку, например `C:\SDL3`.
+
+### Linux (Ubuntu / Debian)
+
+Компилятор и библиотеки для окна:
+
+    sudo apt install build-essential pkg-config cmake libx11-dev libxext-dev \
+        libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
+        libxtst-dev libxkbcommon-dev libwayland-dev libegl-dev libgl-dev
+
+SDL3: если в дистрибутиве есть пакет `libsdl3-dev`, достаточно
+`sudo apt install libsdl3-dev`. В Ubuntu 24.04 его нет, поэтому SDL3
+собирается из исходников:
+
+    wget https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+    tar xzf SDL3-3.4.22.tar.gz
+    cd SDL3-3.4.22
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+    cmake --build build
+    sudo cmake --install build
+    sudo ldconfig
+
+Для 32-битной версии (`make game32`) дополнительно нужны `gcc-multilib`
+и SDL3, собранная под i386 и установленная в `/usr/local/i386`:
+
+    sudo dpkg --add-architecture i386 && sudo apt update
+    sudo apt install gcc-multilib libx11-dev:i386 libxext-dev:i386 \
+        libxrandr-dev:i386 libxcursor-dev:i386 libxi-dev:i386 \
+        libxfixes-dev:i386 libxss-dev:i386 libxtst-dev:i386
+    PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
+    cmake -S . -B build32 -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-m32 \
+        -DSDL_WAYLAND=OFF -DSDL_OPENGL=OFF -DSDL_OPENGLES=OFF -DSDL_VULKAN=OFF \
+        -DSDL_KMSDRM=OFF -DSDL_PIPEWIRE=OFF -DSDL_PULSEAUDIO=OFF -DSDL_ALSA=OFF \
+        -DSDL_JACK=OFF -DSDL_SNDIO=OFF -DSDL_DBUS=OFF -DSDL_IBUS=OFF \
+        -DSDL_LIBUDEV=OFF -DSDL_HIDAPI=OFF -DCMAKE_INSTALL_PREFIX=/usr/local/i386
+    cmake --build build32
+    sudo cmake --install build32
+
+### Emscripten (для веб-версии)
+
+    git clone https://github.com/emscripten-core/emsdk.git
+    cd emsdk
+    .\emsdk install latest      # Linux: ./emsdk install latest
+    .\emsdk activate latest     # Linux: ./emsdk activate latest
+
+На Linux после этого выполнить `source ./emsdk_env.sh`, чтобы команда `emcc`
+стала доступна. На Windows проще передать путь к компилятору при сборке:
+`EMCC=путь/к/emsdk/upstream/emscripten/emcc.exe` (см. «Веб-версия»).
+SDL3 для браузера отдельно ставить не нужно: при первой сборке `make web`
+Emscripten скачает и соберёт её сам.
+
 ## Сборка
 
-Нужны `gcc`, `make` и библиотека SDL3.
+Windows (путь к папке `x86_64-w64-mingw32` из архива SDL3 передаётся
+параметром `SDL`, `SDL3.dll` копируется рядом с игрой автоматически):
 
-Windows (MinGW): скачать `SDL3-devel-3.4.22-mingw.zip` с
-[сайта SDL](https://github.com/libsdl-org/SDL/releases) и распаковать.
-Путь к папке `x86_64-w64-mingw32` передаётся параметром `SDL`,
-`SDL3.dll` копируется рядом с игрой автоматически:
+    mingw32-make SDL=C:/SDL3/SDL3-3.4.22/x86_64-w64-mingw32
 
-    mingw32-make SDL=путь/к/SDL3-3.4.22/x86_64-w64-mingw32
-
-Linux: SDL3 собирается из исходников (`cmake`) и устанавливается в систему,
-флаги берутся через `pkg-config`:
+Linux (флаги SDL3 берутся через `pkg-config`):
 
     make
-    make game32     # 32-битная версия, нужны gcc-multilib и SDL3 для i386
+    make game32     # 32-битная версия
 
 ## Запуск
 
