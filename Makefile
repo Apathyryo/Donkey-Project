@@ -1,35 +1,39 @@
 # Сборка игры «Объезд»
 # Linux:   make
 # Windows: mingw32-make
+# Окно, графика и клавиатура - библиотека SDL3
 
 CC = gcc
 CFLAGS = -std=c99 -Wall -Wextra -O2
 
 SRC = src/main.c src/core.c src/vm.c src/forth.c
-HDR = src/vm.h src/forth.h src/core.h src/platform.h
+HDR = src/vm.h src/forth.h src/core.h
 
-# для каждой ОС свой файл платформы
 ifeq ($(OS),Windows_NT)
     SHELL = cmd.exe
     EXE = .exe
     RM = del /Q
     RUN =
-    PLAT = src/plat_win.c
+    # папка SDL3 для MinGW, можно задать: mingw32-make SDL=путь
+    SDL = D:/Tools/SDL3/SDL3-3.4.22/x86_64-w64-mingw32
+    SDL_FLAGS = -I$(SDL)/include -L$(SDL)/lib -lmingw32 -lSDL3
+    DLL = SDL3.dll
 else
     EXE =
     RM = rm -f
     RUN = ./
-    PLAT = src/plat_unix.c
+    SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
+    DLL =
 endif
 
-all: game$(EXE)
+all: game$(EXE) $(DLL)
 
-game$(EXE): $(SRC) $(PLAT) $(HDR)
-	$(CC) $(CFLAGS) -o $@ $(SRC) $(PLAT)
+game$(EXE): $(SRC) $(HDR)
+	$(CC) $(CFLAGS) -o $@ $(SRC) $(SDL_FLAGS)
 
-# 32-битная сборка для Linux (процессор i386), нужен пакет gcc-multilib
-game32: $(SRC) src/plat_unix.c $(HDR)
-	$(CC) $(CFLAGS) -m32 -o $@ $(SRC) src/plat_unix.c
+# на Windows рядом с игрой нужна библиотека SDL3.dll
+SDL3.dll:
+	copy "$(subst /,\,$(SDL))\bin\SDL3.dll" .
 
 # Модульные тесты
 test_vm$(EXE): tests/test_vm.c tests/check.h src/vm.c src/vm.h
@@ -62,6 +66,6 @@ game.html: $(SRC) src/plat_web.c $(HDR) src/shell.html scripts/game.fs
 	$(EMCC) -O2 -o game.html $(SRC) src/plat_web.c --shell-file src/shell.html --embed-file scripts/game.fs -sSINGLE_FILE=1
 
 clean:
-	-$(RM) game$(EXE) game32 test_vm$(EXE) test_forth$(EXE) run_fuzz$(EXE) game.html
+	-$(RM) game$(EXE) game32 test_vm$(EXE) test_forth$(EXE) run_fuzz$(EXE) game.html $(DLL)
 
 .PHONY: all test fuzz web clean
