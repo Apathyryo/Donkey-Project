@@ -7,7 +7,7 @@
 #define SCREEN_W 40
 #define SCREEN_H 22
 
-/* Цвета клеток экрана, номера как у цветов терминала */
+/* Цвета клеток экрана (номера для слова color в скрипте) */
 enum {
     COLOR_GREY,
     COLOR_RED,
