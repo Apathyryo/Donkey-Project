@@ -56,14 +56,15 @@ run_fuzz$(EXE): tests/fuzz.c src/vm.c src/forth.c $(HDR)
 fuzz: run_fuzz$(EXE)
 	$(RUN)run_fuzz$(EXE)
 
-# Веб-версия: один файл game.html, скрипт игры встраивается внутрь.
-# Путь к компилятору можно задать: make web EMCC=путь/к/emcc
+# Веб-версия: тот же main.c, Emscripten подключает SDL3 (-sUSE_SDL=3),
+# и SDL рисует на <canvas> в браузере. Получается один файл game.html,
+# скрипт игры встроен внутрь. Путь к компилятору: make web EMCC=путь/к/emcc
 EMCC = emcc
 
 web: game.html
 
-game.html: $(SRC) src/plat_web.c $(HDR) src/shell.html scripts/game.fs
-	$(EMCC) -O2 -o game.html $(SRC) src/plat_web.c --shell-file src/shell.html --embed-file scripts/game.fs -sSINGLE_FILE=1
+game.html: $(SRC) $(HDR) scripts/game.fs
+	$(EMCC) -O2 -o game.html $(SRC) -sUSE_SDL=3 --embed-file scripts/game.fs -sSINGLE_FILE=1
 
 clean:
 	-$(RM) game$(EXE) game32 test_vm$(EXE) test_forth$(EXE) run_fuzz$(EXE) game.html $(DLL)
